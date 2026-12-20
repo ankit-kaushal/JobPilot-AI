@@ -47,6 +47,24 @@ function isAuthorized(req) {
   return auth === `Bearer ${SECRET}` || headerSecret === SECRET;
 }
 
+function extractLatexError(logText, latexSource) {
+  const lines = logText.split("\n");
+  const idx = lines.findIndex((line) => line.startsWith("!"));
+  if (idx === -1) return "";
+
+  const block = lines.slice(idx, Math.min(lines.length, idx + 8)).join("\n").trim();
+  const lineMatch = block.match(/^l\.(\d+)\b/m);
+  if (lineMatch && latexSource) {
+    const lineNo = Number(lineMatch[1]);
+    const srcLines = latexSource.split("\n");
+    const srcLine = srcLines[lineNo - 1];
+    if (srcLine !== undefined) {
+      return `${block}\n\nSource line ${lineNo}:\n${srcLine}`;
+    }
+  }
+  return block;
+}
+
 async function compileLatex(latexSource) {
   const dir = await mkdtemp(path.join(os.tmpdir(), "latex-"));
   const texPath = path.join(dir, "resume.tex");
@@ -72,13 +90,9 @@ async function compileLatex(latexSource) {
     return await readFile(pdfPath);
   } catch (error) {
     const logText = await readFile(logPath, "utf8").catch(() => "");
-    const tail = logText
-      .split("\n")
-      .filter((line) => line.startsWith("!") || /Error|Undefined control|Missing/i.test(line))
-      .slice(0, 12)
-      .join("\n");
+    const extracted = extractLatexError(logText, latexSource);
     const fallbackMsg = error instanceof Error ? error.message : "pdflatex failed.";
-    const err = new Error(tail || fallbackMsg);
+    const err = new Error(extracted || fallbackMsg);
     err.statusCode = 422;
     err.log = logText.slice(-3000);
     throw err;

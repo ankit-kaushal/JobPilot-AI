@@ -44,6 +44,7 @@ export async function customizeLatexResume(input: {
       "Preserve the original LaTeX documentclass, packages, custom macros, employers, employment dates, and education.",
       "Based on the job description and any explicit user instructions, add relevant skills or bullet points, remove irrelevant skills or low-signal points, and refine wording.",
       "Properly escape special LaTeX characters (&, %, $, #, _) inside content text.",
+      "Never leave empty length/counter commands like \\vspace{} or \\renewcommand{\\headrulewidth}{}, and never put [text] immediately after \\\\ without {} (use \\\\ {}[text] instead).",
       "List every skill added in addedSkills, every skill removed in removedSkills, and each bullet/section change in modifiedPoints.",
     ].join(" "),
     prompt: JSON.stringify({

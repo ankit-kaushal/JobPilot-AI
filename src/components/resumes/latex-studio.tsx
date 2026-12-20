@@ -170,8 +170,10 @@ function PdfPreviewFrame({
         </Button>
       </div>
       {errorMsg ? (
-        <div className="flex h-[540px] items-center justify-center rounded-lg border border-dashed border-border p-6 text-center text-xs text-rose-600 dark:text-rose-400">
-          {errorMsg}
+        <div className="flex h-[540px] items-center justify-center overflow-auto rounded-lg border border-dashed border-rose-500/40 bg-rose-500/5 p-6">
+          <pre className="max-w-full whitespace-pre-wrap font-mono text-xs leading-5 text-rose-600 dark:text-rose-400">
+            {errorMsg}
+          </pre>
         </div>
       ) : loading && !pdfUrl ? (
         <div className="flex h-[540px] flex-col items-center justify-center gap-3 rounded-lg border border-border bg-background/50 p-6 text-center">

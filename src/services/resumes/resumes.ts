@@ -381,8 +381,8 @@ async function compileWithRemoteService(
   }
 
   if (response.status === 422) {
-    const err = (await response.json().catch(() => ({}))) as { message?: string };
-    throw new Error(err.message || "LaTeX compilation error.");
+    const err = (await response.json().catch(() => ({}))) as { message?: string; log?: string };
+    throw new Error(err.message || err.log || "LaTeX compilation error.");
   }
 
   return null;
