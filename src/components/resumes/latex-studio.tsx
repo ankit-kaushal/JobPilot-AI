@@ -98,16 +98,20 @@ function triggerBlobDownload(blob: Blob, fileName: string) {
 function PdfPreviewFrame({
   label,
   latexSource,
+  ready = true,
 }: {
   label: string;
   latexSource: string;
+  ready?: boolean;
 }) {
   const [pdfUrl, setPdfUrl] = useState<string>("");
   const [engine, setEngine] = useState<string>("");
+  const [compiledSource, setCompiledSource] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [slowNotice, setSlowNotice] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
   const activeUrlRef = useRef<string>("");
+  const autoCompiledRef = useRef(false);
 
   const renderPreview = useCallback(async (title: string, source: string) => {
     if (!source.trim()) {
@@ -125,6 +129,7 @@ function PdfPreviewFrame({
       activeUrlRef.current = nextUrl;
       setPdfUrl(nextUrl);
       setEngine(result.engine);
+      setCompiledSource(source);
     } catch (error) {
       setErrorMsg(error instanceof Error ? error.message : "PDF preview failed.");
     } finally {
@@ -135,11 +140,13 @@ function PdfPreviewFrame({
   }, []);
 
   useEffect(() => {
+    if (!ready || autoCompiledRef.current || !latexSource.trim()) return;
+    autoCompiledRef.current = true;
     const timer = window.setTimeout(() => {
       void renderPreview(label, latexSource);
-    }, 550);
+    }, 0);
     return () => window.clearTimeout(timer);
-  }, [label, latexSource, renderPreview]);
+  }, [ready, label, latexSource, renderPreview]);
 
   useEffect(() => {
     return () => {
@@ -150,24 +157,31 @@ function PdfPreviewFrame({
     };
   }, []);
 
+  const isStale = compiledSource !== null && compiledSource !== latexSource;
+
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-medium text-muted">Live PDF Preview</span>
+          <span className="text-xs font-medium text-muted">PDF Preview</span>
           {engine === "remote-pdflatex" || engine === "local-latex" ? (
-            <Tag color="green">Compiled with pdflatex</Tag>
+            <Tag color="green">pdflatex</Tag>
           ) : engine === "fallback" ? (
-            <Tag color="amber">Text fallback (set LATEX_COMPILER_URL for Overleaf PDF)</Tag>
+            <Tag color="amber">Text fallback</Tag>
+          ) : null}
+          {isStale ? (
+            <Tag color="blue">Edited — click Compile PDF</Tag>
           ) : null}
         </div>
         <Button
           size="small"
+          type={isStale || !pdfUrl ? "primary" : "default"}
           icon={<RefreshCw className="h-3 w-3" />}
           loading={loading}
+          disabled={!ready}
           onClick={() => void renderPreview(label, latexSource)}
         >
-          Refresh PDF
+          {isStale || !pdfUrl ? "Compile PDF" : "Recompile PDF"}
         </Button>
       </div>
       {errorMsg ? (
@@ -176,12 +190,14 @@ function PdfPreviewFrame({
             {errorMsg}
           </pre>
         </div>
-      ) : loading && !pdfUrl ? (
+      ) : !ready || (loading && !pdfUrl) ? (
         <PdfPreviewSkeleton
           message={
-            slowNotice
-              ? "Waking Render LaTeX compiler (first compile after idle can take ~30–50s)…"
-              : "Compiling PDF…"
+            !ready
+              ? "Loading resume…"
+              : slowNotice
+                ? "Waking Render LaTeX compiler (first compile after idle can take ~30–50s)…"
+                : "Compiling PDF…"
           }
         />
       ) : pdfUrl ? (
@@ -205,7 +221,17 @@ function PdfPreviewFrame({
           ) : null}
         </div>
       ) : (
-        <PdfPreviewSkeleton message="Preparing PDF preview…" />
+        <div className="flex h-[540px] flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-border p-6 text-center">
+          <p className="text-xs text-muted">Click Compile PDF to render the preview.</p>
+          <Button
+            type="primary"
+            size="small"
+            icon={<RefreshCw className="h-3 w-3" />}
+            onClick={() => void renderPreview(label, latexSource)}
+          >
+            Compile PDF
+          </Button>
+        </div>
       )}
     </div>
   );
@@ -406,7 +432,12 @@ export function LatexEditorView({
           ) : null}
 
           {editorView !== "code" ? (
-            <PdfPreviewFrame label={label} latexSource={latexSource} />
+            <PdfPreviewFrame
+              key={resumeId ?? "new"}
+              label={label}
+              latexSource={latexSource}
+              ready={!loadingSource}
+            />
           ) : null}
         </div>
 
