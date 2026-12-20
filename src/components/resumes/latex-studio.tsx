@@ -1,9 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Button, Checkbox, Empty, Input, Modal, Segmented, Select, Spin, Tag } from "antd";
+import { Button, Checkbox, Empty, Input, Modal, Segmented, Select, Tag } from "antd";
 import { ArrowLeft, Copy, Download, ExternalLink, FileCode2, RefreshCw, Sparkles, Upload } from "lucide-react";
 import { toast } from "sonner";
+import { PdfPreviewSkeleton, SkeletonBlock, Spinner } from "@/components/ui/loaders";
 import { api } from "@/lib/api/client";
 import {
   diffLines,
@@ -176,24 +177,35 @@ function PdfPreviewFrame({
           </pre>
         </div>
       ) : loading && !pdfUrl ? (
-        <div className="flex h-[540px] flex-col items-center justify-center gap-3 rounded-lg border border-border bg-background/50 p-6 text-center">
-          <Spin />
-          <p className="text-xs text-muted">
-            {slowNotice
+        <PdfPreviewSkeleton
+          message={
+            slowNotice
               ? "Waking Render LaTeX compiler (first compile after idle can take ~30–50s)…"
-              : "Compiling PDF…"}
-          </p>
-        </div>
-      ) : pdfUrl ? (
-        <iframe
-          title="PDF Preview"
-          src={pdfUrl}
-          className="h-[540px] w-full rounded-lg border border-border bg-white"
+              : "Compiling PDF…"
+          }
         />
-      ) : (
-        <div className="flex h-[540px] items-center justify-center rounded-lg border border-dashed border-border p-6 text-center text-xs text-muted">
-          Generating PDF preview…
+      ) : pdfUrl ? (
+        <div className="relative">
+          <iframe
+            title="PDF Preview"
+            src={pdfUrl}
+            className="h-[540px] w-full rounded-lg border border-border bg-white"
+          />
+          {loading ? (
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 rounded-lg bg-background/60 backdrop-blur-[1px]">
+              <Spinner
+                size="lg"
+                label={
+                  slowNotice
+                    ? "Waking Render LaTeX compiler…"
+                    : "Recompiling PDF…"
+                }
+              />
+            </div>
+          ) : null}
         </div>
+      ) : (
+        <PdfPreviewSkeleton message="Preparing PDF preview…" />
       )}
     </div>
   );
@@ -218,34 +230,41 @@ export function LatexEditorView({
   const [label, setLabel] = useState("Master LaTeX Resume");
   const [isMaster, setIsMaster] = useState(true);
   const [latexSource, setLatexSource] = useState(STARTER_LATEX_TEMPLATE);
+  const [loadingSource, setLoadingSource] = useState(Boolean(resumeId));
   const [saving, setSaving] = useState(false);
   const [downloadingPdf, setDownloadingPdf] = useState(false);
   const texInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
-    if (!resumeId) {
-      setLabel("Master LaTeX Resume");
-      setIsMaster(resumes.every((r) => !r.isMaster));
-      setLatexSource(STARTER_LATEX_TEMPLATE);
-      return;
-    }
-    api<{
-      id: string;
-      label: string;
-      isMaster: boolean;
-      latexSource?: string;
-      extractedText?: string;
-    }>(`/api/resumes/${resumeId}`)
-      .then((detail) => {
-        setLabel(detail.label);
-        setIsMaster(detail.isMaster);
-        if (detail.latexSource) {
-          setLatexSource(detail.latexSource);
-        } else if (detail.extractedText) {
-          setLatexSource(textToStarterLatex(detail.label, detail.extractedText));
-        }
-      })
-      .catch((error: Error) => toast.error(error.message));
+    const timer = window.setTimeout(() => {
+      if (!resumeId) {
+        setLabel("Master LaTeX Resume");
+        setIsMaster(resumes.every((r) => !r.isMaster));
+        setLatexSource(STARTER_LATEX_TEMPLATE);
+        setLoadingSource(false);
+        return;
+      }
+      setLoadingSource(true);
+      api<{
+        id: string;
+        label: string;
+        isMaster: boolean;
+        latexSource?: string;
+        extractedText?: string;
+      }>(`/api/resumes/${resumeId}`)
+        .then((detail) => {
+          setLabel(detail.label);
+          setIsMaster(detail.isMaster);
+          if (detail.latexSource) {
+            setLatexSource(detail.latexSource);
+          } else if (detail.extractedText) {
+            setLatexSource(textToStarterLatex(detail.label, detail.extractedText));
+          }
+        })
+        .catch((error: Error) => toast.error(error.message))
+        .finally(() => setLoadingSource(false));
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [resumeId, resumes]);
 
   async function saveCurrentLatex(): Promise<string | null> {
@@ -345,30 +364,44 @@ export function LatexEditorView({
       </div>
 
       <section className="flex flex-col gap-4 rounded-xl border border-border bg-surface p-5">
-        <div className="flex flex-wrap items-center gap-3">
-          <Input
-            className="w-72"
-            placeholder="Resume name"
-            value={label}
-            onChange={(event) => setLabel(event.target.value)}
-          />
-          <Checkbox checked={isMaster} onChange={(e) => setIsMaster(e.target.checked)}>
-            Set as Master resume
-          </Checkbox>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <Input
+              className="w-72"
+              placeholder="Resume name"
+              value={label}
+              onChange={(event) => setLabel(event.target.value)}
+            />
+            <Checkbox checked={isMaster} onChange={(e) => setIsMaster(e.target.checked)}>
+              Set as Master resume
+            </Checkbox>
+          </div>
+          {loadingSource ? <Spinner size="sm" label="Loading resume…" /> : null}
         </div>
 
         <div className={`grid gap-4 ${editorView === "split" ? "lg:grid-cols-2" : "grid-cols-1"}`}>
           {editorView !== "pdf" ? (
             <div className="flex flex-col gap-2">
               <span className="text-xs font-medium text-muted">LaTeX Source (.tex)</span>
-              <textarea
-                rows={24}
-                spellCheck={false}
-                value={latexSource}
-                onChange={(event) => setLatexSource(event.target.value)}
-                placeholder="Paste your LaTeX resume code here…"
-                className="h-[540px] w-full rounded-lg border border-border bg-background p-3 font-mono text-xs leading-5 text-foreground focus:border-accent focus:outline-none"
-              />
+              {loadingSource ? (
+                <div className="flex h-[540px] flex-col gap-2.5 rounded-lg border border-border bg-background p-4">
+                  <SkeletonBlock className="h-4 w-2/3" />
+                  <SkeletonBlock className="h-4 w-1/2" />
+                  <SkeletonBlock className="h-4 w-5/6" />
+                  <SkeletonBlock className="h-4 w-3/4" />
+                  <SkeletonBlock className="h-4 w-4/5" />
+                  <SkeletonBlock className="h-4 w-1/2" />
+                </div>
+              ) : (
+                <textarea
+                  rows={24}
+                  spellCheck={false}
+                  value={latexSource}
+                  onChange={(event) => setLatexSource(event.target.value)}
+                  placeholder="Paste your LaTeX resume code here…"
+                  className="h-[540px] w-full rounded-lg border border-border bg-background p-3 font-mono text-xs leading-5 text-foreground focus:border-accent focus:outline-none"
+                />
+              )}
             </div>
           ) : null}
 
@@ -761,7 +794,16 @@ export function TailorJdView({
         </div>
       </section>
 
-      {tailoredLatex ? (
+      {tailoring ? (
+        <section className="flex flex-col gap-4 rounded-xl border border-border bg-surface p-5">
+          <div className="flex items-center justify-between">
+            <SkeletonBlock className="h-5 w-40" />
+            <Spinner size="sm" label="Tailoring LaTeX according to JD…" />
+          </div>
+          <SkeletonBlock className="h-20 w-full" />
+          <SkeletonBlock className="h-64 w-full" />
+        </section>
+      ) : tailoredLatex ? (
         <section className="flex flex-col gap-4 rounded-xl border border-border bg-surface p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-base font-semibold">Modified Resume</h2>

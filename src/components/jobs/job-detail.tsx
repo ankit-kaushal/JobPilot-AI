@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button, Input, Tag } from "antd";
 import { toast } from "sonner";
+import { DetailSkeleton, Spinner } from "@/components/ui/loaders";
 import { api } from "@/lib/api/client";
 import { labelize } from "@/lib/utils/format";
 
@@ -82,7 +83,7 @@ export function JobDetail({ id }: { id: string }) {
     }
   }
 
-  if (!job) return <p className="text-sm text-muted">Loading job…</p>;
+  if (!job) return <DetailSkeleton />;
 
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
@@ -98,7 +99,7 @@ export function JobDetail({ id }: { id: string }) {
         </div>
       </header>
 
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <Button loading={busy === "analyze"} onClick={() => act("analyze", async () => {
           setBreakdown(await api<Breakdown>(`/api/jobs/${id}/analyze`, { method: "POST" }));
           toast.success("Description analyzed.");
@@ -121,6 +122,9 @@ export function JobDetail({ id }: { id: string }) {
           await api(`/api/jobs/${id}`, { method: "DELETE" });
           router.push("/jobs");
         })}>Delete</Button>
+        {busy === "analyze" || busy === "match" ? (
+          <Spinner size="sm" label={busy === "analyze" ? "Analyzing description…" : "Scoring profile match…"} />
+        ) : null}
       </div>
 
       {editing ? (

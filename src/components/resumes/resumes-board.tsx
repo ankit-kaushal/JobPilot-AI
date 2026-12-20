@@ -10,23 +10,30 @@ import {
   type JobOption,
   type ResumeListRow,
 } from "@/components/resumes/latex-studio";
+import { ResumesSkeleton, Spinner } from "@/components/ui/loaders";
 import { api } from "@/lib/api/client";
 
 export function ResumesBoard() {
   const [resumes, setResumes] = useState<ResumeListRow[]>([]);
   const [jobs, setJobs] = useState<JobOption[]>([]);
+  const [loading, setLoading] = useState(true);
   const [view, setView] = useState<"list" | "editor" | "tailor">("list");
   const [activeResumeId, setActiveResumeId] = useState<string | undefined>();
+  const [downloadingId, setDownloadingId] = useState<string | null>(null);
   const [busy, setBusy] = useState("");
   const uploadRef = useRef<HTMLInputElement | null>(null);
 
   const load = useCallback(async () => {
-    const [resumeData, jobData] = await Promise.all([
-      api<ResumeListRow[]>("/api/resumes"),
-      api<{ items: JobOption[] }>("/api/jobs?limit=50").catch(() => ({ items: [] as JobOption[] })),
-    ]);
-    setResumes(resumeData);
-    setJobs(jobData.items);
+    try {
+      const [resumeData, jobData] = await Promise.all([
+        api<ResumeListRow[]>("/api/resumes"),
+        api<{ items: JobOption[] }>("/api/jobs?limit=50").catch(() => ({ items: [] as JobOption[] })),
+      ]);
+      setResumes(resumeData);
+      setJobs(jobData.items);
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
   useEffect(() => {
@@ -58,6 +65,28 @@ export function ResumesBoard() {
     }
   }
 
+  async function downloadPdf(resume: ResumeListRow) {
+    setDownloadingId(resume.id);
+    try {
+      const response = await fetch(`/api/resumes/${resume.id}/export`);
+      if (!response.ok) {
+        const err = (await response.json().catch(() => ({}))) as { message?: string };
+        throw new Error(err.message || "Could not export PDF.");
+      }
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${resume.label.replace(/[^\w.-]+/g, "_") || "resume"}.pdf`;
+      a.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not download PDF.");
+    } finally {
+      setDownloadingId(null);
+    }
+  }
+
   async function removeResume(id: string) {
     try {
       await api(`/api/resumes/${id}`, { method: "DELETE" });
@@ -78,7 +107,8 @@ export function ResumesBoard() {
             Save your resume in LaTeX, preview and download as PDF, and tailor skills or bullet points for any job description.
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {busy === "upload" ? <Spinner size="sm" label="Uploading…" /> : null}
           <Button
             type="primary"
             icon={<Sparkles className="h-4 w-4" />}
@@ -120,7 +150,9 @@ export function ResumesBoard() {
         </div>
       </header>
 
-      {view === "editor" ? (
+      {loading ? (
+        <ResumesSkeleton />
+      ) : view === "editor" ? (
         <LatexEditorView
           resumes={resumes}
           resumeId={activeResumeId}
@@ -169,13 +201,13 @@ export function ResumesBoard() {
                 </div>
 
                 <div className="flex flex-wrap gap-2">
-                  <a
-                    href={`/api/resumes/${resume.id}/export`}
-                    className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface px-3 py-1 text-sm font-medium hover:border-accent hover:text-accent"
+                  <Button
+                    icon={<Download className="h-3.5 w-3.5" />}
+                    loading={downloadingId === resume.id}
+                    onClick={() => void downloadPdf(resume)}
                   >
-                    <Download className="h-3.5 w-3.5" />
                     Download
-                  </a>
+                  </Button>
                   <Button
                     icon={<Edit3 className="h-3.5 w-3.5" />}
                     onClick={() => {

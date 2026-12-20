@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Button, Empty, Input, Modal, Select, Table, Tag } from "antd";
 import { toast } from "sonner";
+import { JobsSkeleton, Spinner } from "@/components/ui/loaders";
 import { api } from "@/lib/api/client";
 import { labelize } from "@/lib/utils/format";
 
@@ -56,6 +57,7 @@ export function JobsBoard() {
   const search = useSearchParams();
   const [jobs, setJobs] = useState<JobRow[]>([]);
   const [total, setTotal] = useState(0);
+  const [loading, setLoading] = useState(true);
   const [sources, setSources] = useState<SourceRow[]>([]);
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(emptyJob);
@@ -66,14 +68,18 @@ export function JobsBoard() {
   const page = Number(search.get("page") || 1);
 
   const load = useCallback(async () => {
-    const query = search.toString();
-    const [jobData, sourceData] = await Promise.all([
-      api<{ items: JobRow[]; total: number }>(`/api/jobs?${query}`),
-      api<SourceRow[]>("/api/sources"),
-    ]);
-    setJobs(jobData.items);
-    setTotal(jobData.total);
-    setSources(sourceData);
+    try {
+      const query = search.toString();
+      const [jobData, sourceData] = await Promise.all([
+        api<{ items: JobRow[]; total: number }>(`/api/jobs?${query}`),
+        api<SourceRow[]>("/api/sources"),
+      ]);
+      setJobs(jobData.items);
+      setTotal(jobData.total);
+      setSources(sourceData);
+    } finally {
+      setLoading(false);
+    }
   }, [search]);
 
   useEffect(() => {
@@ -177,7 +183,10 @@ export function JobsBoard() {
           <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">
             Frontend roles are pulled from Remotive, Jobicy, and Remote OK. Those boards do not accept an application from this app, so Apply opens the official listing. Roles that clear your match threshold are saved to Applications.
           </p>
-          <p className="mt-2 text-sm text-muted">{syncNote}</p>
+          <div className="mt-2 flex items-center gap-2 text-sm text-muted">
+            {syncing ? <Spinner size="sm" /> : null}
+            <span>{syncNote}</span>
+          </div>
         </div>
         <div className="flex gap-2">
           <Button type="primary" loading={syncing} onClick={() => sync(true)}>Sync now</Button>
@@ -217,10 +226,14 @@ export function JobsBoard() {
         />
       </div>
 
-      <div className="overflow-hidden rounded-xl border border-border bg-surface">
-        <Table
-          rowKey="id"
-          dataSource={jobs}
+      {loading ? (
+        <JobsSkeleton />
+      ) : (
+        <div className="overflow-hidden rounded-xl border border-border bg-surface">
+          <Table
+            rowKey="id"
+            loading={syncing && jobs.length === 0}
+            dataSource={jobs}
           pagination={{
             current: page,
             pageSize: 20,
@@ -258,7 +271,8 @@ export function JobsBoard() {
             },
           ]}
         />
-      </div>
+        </div>
+      )}
 
       <section className="rounded-xl border border-border bg-surface p-5">
         <h2 className="text-base font-semibold">Apply links</h2>

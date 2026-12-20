@@ -10,6 +10,7 @@ import {
   stageLabel,
   type TrackedApplicationItem,
 } from "@/components/applications/step-comments-drawer";
+import { KanbanBoardSkeleton } from "@/components/ui/loaders";
 import { APPLICATION_STATUSES } from "@/config/domain";
 import { api } from "@/lib/api/client";
 
@@ -80,6 +81,7 @@ const STAGE_SELECT_OPTIONS = [
 
 export function ApplicationsBoard() {
   const [items, setItems] = useState<TrackedApplicationItem[]>([]);
+  const [loading, setLoading] = useState(true);
   const [view, setView] = useState<"board" | "table">("board");
   const [showSavedColumn, setShowSavedColumn] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
@@ -110,8 +112,12 @@ export function ApplicationsBoard() {
   });
 
   const load = useCallback(async () => {
-    const appList = await api<TrackedApplicationItem[]>("/api/applications");
-    setItems(appList);
+    try {
+      const appList = await api<TrackedApplicationItem[]>("/api/applications");
+      setItems(appList);
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
   useEffect(() => {
@@ -237,7 +243,9 @@ export function ApplicationsBoard() {
         </div>
       </header>
 
-      {view === "board" ? (
+      {loading ? (
+        <KanbanBoardSkeleton />
+      ) : view === "board" ? (
         <div className="flex flex-col gap-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <Input

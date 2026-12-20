@@ -6,6 +6,7 @@ import { Button, Input, Select, Tag } from "antd";
 import { Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { stageLabel, type StepComment, type StepHistoryItem } from "@/components/applications/step-comments-drawer";
+import { DetailSkeleton } from "@/components/ui/loaders";
 import { APPLICATION_STATUSES } from "@/config/domain";
 import { api } from "@/lib/api/client";
 import { labelize } from "@/lib/utils/format";
@@ -83,7 +84,7 @@ export function ApplicationDetail({ id }: { id: string }) {
     }
   }
 
-  if (!detail) return <p className="text-sm text-muted">Loading application…</p>;
+  if (!detail) return <DetailSkeleton />;
   const application = detail.application;
 
   return (

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Button, Checkbox, Input, Select, Tag } from "antd";
 import { toast } from "sonner";
+import { ProfileSettingsSkeleton, Spinner } from "@/components/ui/loaders";
 import { EMPLOYMENT_TYPES, WORK_MODES } from "@/config/domain";
 import { api } from "@/lib/api/client";
 import {
@@ -125,7 +126,7 @@ export function ProfileSettings() {
     return () => window.clearTimeout(timer);
   }, []);
 
-  if (!profile || !preference) return <p className="text-sm text-muted">Loading profile…</p>;
+  if (!profile || !preference) return <ProfileSettingsSkeleton />;
 
   function updateNamePart(key: "firstName" | "lastName", value: string) {
     setProfile((prev) => {
@@ -274,7 +275,9 @@ export function ProfileSettings() {
               event.target.value = "";
             }}
           />
-          {masterResume ? (
+          {uploadingResume ? (
+            <Spinner size="sm" label="Uploading & extracting resume…" />
+          ) : masterResume ? (
             <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
               <Tag color="green">Master: {masterResume.file?.fileName || masterResume.label}</Tag>
               <a className="text-accent hover:underline" href={`/api/resumes/${masterResume.id}/file`}>
