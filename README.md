@@ -1,36 +1,30 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# JobPilot AI
 
-## Getting Started
+Personal workspace that pulls frontend roles from public job APIs, scores them against your profile, and saves the ones that clear your match threshold. Dashboard numbers come from MongoDB. Company career pages are not scraped. Mark a role Applied after you send it.
 
-First, run the development server:
+## Setup
+
+1. Copy `.env.example` to `.env`.
+2. Set either `MONGODB_URI` or all of `DB_USERNAME`, `DB_PASSWORD`, `DB_CLUSTER`, and `DB_NAME`.
+3. In MongoDB Atlas, allow this machine's IP address to connect to the cluster.
+4. Install and seed:
 
 ```bash
+npm install
+npm run seed
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000). The home page redirects to the dashboard.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+`npm run db:check` prints collection counts. `npm test` runs the foundation tests.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## AI providers
 
-## Learn More
+Set `AI_PROVIDER` to `gemini`, `groq`, `ollama`, or `openai`. Gemini is the default. Groq and Ollama are used as backups only when they are configured. OpenAI is optional and is not called unless you select it or add it to `AI_FALLBACK_PROVIDERS`.
 
-To learn more about Next.js, take a look at the following resources:
+Set the model with `GEMINI_MODEL`, `GROQ_MODEL`, `OLLAMA_MODEL`, `OPENAI_MODEL`, or the shared `AI_MODEL`. The application does not choose a model id for you.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Ollama uses `OLLAMA_BASE_URL` and needs no API key, so the app can run local inference without paid credits. Provider keys are read only on the server. `GET /api/ai/status` reports which providers are ready and never returns a key.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Do not commit `.env`. API keys stay in environment variables.

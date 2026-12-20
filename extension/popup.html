@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>JobPilot AI</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      margin: 0;
+      padding: 16px;
+      width: 340px;
+      background-color: #0d1117;
+      color: #c9d1d9;
+    }
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid #30363d;
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+    }
+    .title {
+      font-weight: 600;
+      font-size: 15px;
+      color: #58a6ff;
+    }
+    .badge {
+      font-size: 11px;
+      background: #238636;
+      color: #fff;
+      padding: 2px 6px;
+      border-radius: 10px;
+    }
+    .status-card {
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 12px;
+      font-size: 13px;
+    }
+    .status-card p {
+      margin: 4px 0;
+    }
+    .btn {
+      display: block;
+      width: 100%;
+      padding: 10px;
+      background: #238636;
+      color: #ffffff;
+      border: none;
+      border-radius: 6px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 13px;
+      text-align: center;
+      margin-bottom: 8px;
+      box-sizing: border-box;
+    }
+    .btn:hover {
+      background: #2ea043;
+    }
+    .btn-secondary {
+      background: #21262d;
+      color: #c9d1d9;
+      border: 1px solid #30363d;
+    }
+    .btn-secondary:hover {
+      background: #30363d;
+    }
+    .note-input {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 8px;
+      margin-bottom: 8px;
+      border-radius: 6px;
+      border: 1px solid #30363d;
+      background: #0d1117;
+      color: #c9d1d9;
+      font-family: inherit;
+      font-size: 12px;
+    }
+    .job-title {
+      font-weight: 600;
+      color: #f0f6fc;
+    }
+    .company {
+      color: #8b949e;
+      font-size: 12px;
+    }
+    .log {
+      font-family: monospace;
+      font-size: 11px;
+      color: #8b949e;
+      margin-top: 10px;
+      max-height: 90px;
+      overflow-y: auto;
+      background: #090d13;
+      padding: 6px;
+      border-radius: 4px;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <span class="title">⚡ JobPilot AI Copilot</span>
+    <span id="conn-status" class="badge">Checking...</span>
+  </div>
+
+  <div id="queue-container" class="status-card">
+    <div id="matching-app">
+      <p class="job-title" id="app-title">Detecting active job page...</p>
+      <p class="company" id="app-company"></p>
+    </div>
+  </div>
+
+  <input id="track-comment" class="note-input" type="text" placeholder="Optional comment for Kanban step...">
+  <button id="btn-autofill" class="btn">🚀 Autofill Form</button>
+  <button id="btn-track" class="btn btn-secondary">📌 Mark Applied in Kanban</button>
+  <button id="btn-board" class="btn btn-secondary">📋 Open Kanban Board</button>
+  <button id="btn-options" class="btn btn-secondary">⚙️ Edit Profile &amp; Resume</button>
+
+  <div id="log" class="log">Ready. Open a job portal (Greenhouse, Lever, etc.)</div>
+
+  <script src="shared/defaults.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

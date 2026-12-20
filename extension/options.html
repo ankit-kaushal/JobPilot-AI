@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>JobPilot AI profile</title>
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <form id="profile-form">
+    <header class="wrap">
+      <img src="icons/icon48.png" width="44" height="44" alt="">
+      <div>
+        <p class="eyebrow">JobPilot AI</p>
+        <h1>Your application profile</h1>
+        <p class="lede">Saved in this browser’s local storage and synced with your local JobPilot AI app when running. Open a job form and JobPilot types it in. Export a JSON file if you want a backup.</p>
+      </div>
+    </header>
+
+    <div class="wrap">
+      <section class="card">
+        <h2>How it runs</h2>
+        <label class="check">
+          <input id="f-autoFill" type="checkbox">
+          <span>Fill matching application pages automatically. The toolbar button can still fill any page.</span>
+        </label>
+        <p class="note">JobPilot tries to attach the resume you save below (or your active master resume from JobPilot AI). If a site blocks that, choose the file on the form yourself. City and school boxes that expect a suggestion may still need one click.</p>
+      </section>
+
+      <section class="card">
+        <h2>Resume</h2>
+        <label class="field">
+          <span>Resume file</span>
+          <input id="resume-file" type="file" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
+        </label>
+        <p id="resume-status" class="note">PDF, DOC, or DOCX, up to 4 MB. Kept in this browser only.</p>
+        <div class="actions">
+          <button id="resume-clear" type="button" class="danger" hidden>Remove resume</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Contact</h2>
+        <div class="grid">
+          <label class="field"><span>First name</span><input id="f-firstName" autocomplete="given-name"></label>
+          <label class="field"><span>Last name</span><input id="f-lastName" autocomplete="family-name"></label>
+          <label class="field"><span>Email</span><input id="f-email" type="email" autocomplete="email" placeholder="you@email.com"></label>
+          <label class="field"><span>Phone</span><input id="f-phone" type="tel" autocomplete="tel" placeholder="+1 415 555 0100"></label>
+          <label class="field"><span>Father’s name</span><input id="f-fatherName" autocomplete="off"></label>
+          <label class="field"><span>Mother’s name</span><input id="f-motherName" autocomplete="off"></label>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Links</h2>
+        <div class="grid">
+          <label class="field"><span>LinkedIn</span><input id="f-linkedin" type="url" placeholder="https://www.linkedin.com/in/…"></label>
+          <label class="field"><span>GitHub</span><input id="f-github" type="url" placeholder="https://github.com/…"></label>
+          <label class="field"><span>Portfolio</span><input id="f-portfolio" type="url"></label>
+          <label class="field"><span>Website</span><input id="f-website" type="url"></label>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Address</h2>
+        <div class="grid">
+          <label class="field wide"><span>Street address</span><input id="f-addressLine1" autocomplete="address-line1"></label>
+          <label class="field wide"><span>Apartment, suite</span><input id="f-addressLine2" autocomplete="address-line2"></label>
+          <label class="field"><span>City</span><input id="f-city" autocomplete="address-level2"></label>
+          <label class="field"><span>State or province</span><input id="f-state" autocomplete="address-level1" placeholder="California or CA"></label>
+          <label class="field"><span>Postal code</span><input id="f-postalCode" autocomplete="postal-code"></label>
+          <label class="field"><span>Country</span><input id="f-country" autocomplete="country-name" placeholder="United States or US"></label>
+          <label class="field"><span>Current location / place</span><input id="f-currentLocation" placeholder="Bengaluru"></label>
+          <label class="field"><span>Preferred location</span><input id="f-preferredLocation" placeholder="Bengaluru, Hyderabad"></label>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="section-head">
+          <h2>Work</h2>
+          <button id="add-work" type="button" class="text">Add role</button>
+        </div>
+        <p class="note">Put the most recent role first. JobPilot uses that order when a form has more than one experience block.</p>
+        <div id="work-list"></div>
+      </section>
+
+      <section class="card">
+        <div class="section-head">
+          <h2>Education</h2>
+          <button id="add-edu" type="button" class="text">Add school</button>
+        </div>
+        <div id="edu-list"></div>
+      </section>
+
+      <section class="card">
+        <h2>Answers employers ask</h2>
+        <div class="grid">
+          <label class="field">
+            <span>Authorized to work where you’re applying?</span>
+            <select id="f-workAuthorization">
+              <option value="">Leave blank</option>
+              <option value="Yes">Yes</option>
+              <option value="No">No</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Need visa sponsorship?</span>
+            <select id="f-needsSponsorship">
+              <option value="">Leave blank</option>
+              <option value="Yes">Yes</option>
+              <option value="No">No</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Willing to relocate?</span>
+            <select id="f-willingToRelocate">
+              <option value="">Leave blank</option>
+              <option value="Yes">Yes</option>
+              <option value="No">No</option>
+            </select>
+          </label>
+          <label class="field"><span>Years of experience</span><input id="f-yearsExperience" inputmode="decimal"></label>
+          <label class="field">
+            <span>Current fixed, ₹ / year</span>
+            <input id="f-currentFixedInr" data-salary="inr" data-pair="fixed" inputmode="decimal" placeholder="1000000">
+          </label>
+          <label class="field">
+            <span>Current fixed, LPA</span>
+            <input id="f-currentFixedLpa" data-salary="lpa" data-pair="fixed" inputmode="decimal" placeholder="10">
+          </label>
+          <label class="field">
+            <span>Current variable, ₹ / year</span>
+            <input id="f-currentVariableInr" data-salary="inr" data-pair="variable" inputmode="decimal" placeholder="200000">
+          </label>
+          <label class="field">
+            <span>Current variable, LPA</span>
+            <input id="f-currentVariableLpa" data-salary="lpa" data-pair="variable" inputmode="decimal" placeholder="2">
+          </label>
+          <p id="salary-total" class="note wide">Current total appears when fixed or variable has an amount.</p>
+          <label class="field">
+            <span>Expected salary, LPA</span>
+            <input id="f-expectedLpa" inputmode="decimal" placeholder="15">
+          </label>
+          <p id="expected-hint" class="note">Lakhs per annum. 12 LPA is ₹ 12,00,000 a year.</p>
+          <label class="field"><span>Notice period</span><input id="f-noticePeriod" placeholder="2 weeks"></label>
+          <label class="field"><span>Available to start</span><input id="f-availableStart" type="date"></label>
+          <label class="field wide"><span>Summary</span><textarea id="f-summary" rows="4"></textarea></label>
+          <label class="field wide"><span>Cover letter</span><textarea id="f-coverLetter" rows="5"></textarea></label>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Optional details</h2>
+        <p class="note">Leave these blank and they stay blank on the form.</p>
+        <div class="grid">
+          <label class="field"><span>Middle name</span><input id="f-middleName" autocomplete="additional-name"></label>
+          <label class="field"><span>Preferred name</span><input id="f-preferredName" autocomplete="nickname"></label>
+          <label class="field"><span>Date of birth</span><input id="f-dateOfBirth" type="date" autocomplete="bday"></label>
+          <label class="field"><span>Pronouns</span><input id="f-pronouns"></label>
+          <label class="field"><span>Gender</span><input id="f-gender"></label>
+          <label class="field"><span>Headline</span><input id="f-headline"></label>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="section-head">
+          <h2>Custom answers</h2>
+          <button id="add-custom" type="button" class="text">Add answer</button>
+        </div>
+        <p class="note">Type the question the way the form asks it, then your answer. Both are saved. JobPilot uses the answer only when that question is on the page. Voluntary self-identification and government ID numbers stay blank unless you add them.</p>
+        <div id="custom-list"></div>
+      </section>
+
+      <section class="card">
+        <h2>Backup &amp; sync</h2>
+        <p class="note">A database isn’t required, and if JobPilot AI is running locally you can sync with it anytime.</p>
+        <div class="actions">
+          <button id="sync-jobpilot" type="button">Pull from JobPilot AI</button>
+          <button id="export" type="button">Export JSON</button>
+          <button id="import" type="button">Import JSON</button>
+          <button id="clear" type="button" class="danger">Clear profile</button>
+          <input id="import-file" type="file" accept="application/json,.json" hidden>
+        </div>
+      </section>
+    </div>
+
+    <div class="savebar">
+      <div class="wrap bar">
+        <p id="status" aria-live="polite"></p>
+        <button type="submit" class="primary">Save profile</button>
+      </div>
+    </div>
+  </form>
+  <script src="shared/defaults.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>
