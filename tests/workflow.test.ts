@@ -225,9 +225,10 @@ describe("LaTeX resume helpers", () => {
     expect(() => validateLatexDocument("\\begin{document}\nhello")).toThrow(/end\{document\}/);
     expect(() => validateLatexDocument(STARTER_LATEX_TEMPLATE)).not.toThrow();
 
-    const converted = textToStarterLatex("Ankit & Co", "Experience\n• Built React & Next.js 100% faster");
+    const converted = textToStarterLatex("Ankit & Co", "Experience\n• Built React & Next.js 100% faster\nProject Title\n[Live]");
     expect(converted).toContain("\\section*{Experience}");
     expect(converted).toContain("\\item Built React \\& Next.js 100\\% faster");
+    expect(converted).toContain("{}[Live]\\\\");
 
     expect(() =>
       latexTailorSchema.parse({

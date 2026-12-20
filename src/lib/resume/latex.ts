@@ -270,7 +270,8 @@ export function textToStarterLatex(title: string, plainText: string): string {
         bodyLines.push("\\end{itemize}");
         inList = false;
       }
-      bodyLines.push(`${escapeLatexText(line)}\\\\`);
+      const escaped = escapeLatexText(line);
+      bodyLines.push(`${escaped.startsWith("[") ? `{}${escaped}` : escaped}\\\\`);
     }
   }
   if (inList) bodyLines.push("\\end{itemize}");
