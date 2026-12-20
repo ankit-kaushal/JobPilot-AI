@@ -118,6 +118,16 @@ const server = http.createServer(async (req, res) => {
       if (!latexSource.trim()) {
         return sendJson(res, 400, { message: "latexSource is required." });
       }
+      if (
+        !latexSource.includes("\\documentclass") ||
+        !latexSource.includes("\\begin{document}") ||
+        !latexSource.includes("\\end{document}")
+      ) {
+        return sendJson(res, 422, {
+          message:
+            "Incomplete LaTeX document: missing \\documentclass, \\begin{document}, or \\end{document}. Paste your complete .tex file including the preamble (where commands like \\resumeItem are defined).",
+        });
+      }
       const pdfBytes = await compileLatex(latexSource);
       res.writeHead(200, {
         "content-type": "application/pdf",
