@@ -6,6 +6,7 @@ import {
   type ResumeCustomization,
 } from "@/lib/validators/ai-output";
 import type { CandidateFacts } from "@/services/ai/candidate";
+import { ensureCompleteLatexDocument } from "./latex-document";
 
 export async function customizeResume(input: {
   candidate: CandidateFacts;
@@ -27,26 +28,6 @@ export async function customizeResume(input: {
   });
 
   return result.data;
-}
-
-function ensureCompleteLatexDocument(masterLatex: string, updatedLatex: string): string | null {
-  const masterHasDoc = masterLatex.includes("\\begin{document}");
-  if (!masterHasDoc) return updatedLatex;
-
-  const docStart = updatedLatex.indexOf("\\begin{document}");
-  if (docStart === -1 || !updatedLatex.includes("\\end{document}")) {
-    return null;
-  }
-
-  // If AI dropped the preamble or custom macros, restore the exact preamble from masterLatex
-  const masterDocStart = masterLatex.indexOf("\\begin{document}");
-  const masterPreamble = masterLatex.slice(0, masterDocStart);
-  const updatedPreamble = updatedLatex.slice(0, docStart);
-  if (!updatedPreamble.includes("\\documentclass") || (masterPreamble.includes("\\newcommand") && !updatedPreamble.includes("\\newcommand"))) {
-    return `${masterPreamble}${updatedLatex.slice(docStart)}`;
-  }
-
-  return updatedLatex;
 }
 
 export async function customizeLatexResume(input: {
@@ -91,7 +72,7 @@ export async function customizeLatexResume(input: {
     schema: latexTailorSchema,
     system,
     prompt: buildPrompt(
-      "Your previous response omitted \\begin{document} or \\end{document}. Return the COMPLETE LaTeX document from \\documentclass to \\end{document}.",
+      "Your previous response had missing or out-of-order document markers. Return the COMPLETE LaTeX document from \\documentclass to \\end{document}.",
     ),
     temperature: 0,
   });
